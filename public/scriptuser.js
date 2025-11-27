@@ -14,6 +14,43 @@ document.addEventListener('DOMContentLoaded', () => {
     const API_GALERI_PUBLIK_URL = `${API_BASE}/api/galeri`;
     const API_USER_PROFILE_URL = `${API_BASE}/api/admin/profile`;
 
+    // Cache profil publik admin yang dipakai di menu Profile & kartu galeri
+    let PUBLIC_PROFILE_CACHE = null;
+
+    async function fetchPublicProfile() {
+        if (PUBLIC_PROFILE_CACHE) return PUBLIC_PROFILE_CACHE;
+
+        // Default bila API gagal
+        const fallback = {
+            displayName: 'Kinderfield-Highfield School Bogor',
+            photoUrl: '/img/logokinderfieldschool.jpg',
+        };
+
+        try {
+            let resp = await fetch(API_USER_PROFILE_URL);
+            if (resp.status === 401 && localStorage.getItem('token')) {
+                resp = await fetch(API_USER_PROFILE_URL, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+            }
+
+            if (!resp.ok) {
+                PUBLIC_PROFILE_CACHE = fallback;
+                return PUBLIC_PROFILE_CACHE;
+            }
+
+            const data = await resp.json();
+            const displayName = data?.school_name || data?.username || data?.name || fallback.displayName;
+            const photoUrl = data?.photo_url || (data?.photo ? imageUrl(data.photo) : fallback.photoUrl);
+
+            PUBLIC_PROFILE_CACHE = { displayName, photoUrl };
+            return PUBLIC_PROFILE_CACHE;
+        } catch (_) {
+            PUBLIC_PROFILE_CACHE = fallback;
+            return PUBLIC_PROFILE_CACHE;
+        }
+    }
+
     // **PERBAIKAN FUNGSI imageUrl()**
     // Fungsi ini sekarang menangani jalur gambar dari database (misalnya, `galeri/namafile.jpg`)
     // dan mengubahnya menjadi URL yang bisa diakses di web (misalnya, `http://127.0.0.1:8000/storage/galeri/namafile.jpg`)
@@ -281,6 +318,8 @@ const scrollCSS = `
 const styleElement = document.createElement('style');
 styleElement.textContent = scrollCSS;
 document.head.appendChild(styleElement);
+
+
     /* =========================
      * Splash & Canvas animasi
      * (Tidak ada perubahan yang signifikan)
@@ -405,16 +444,17 @@ window.addEventListener('click', (e) => {
 
 function checkAuthStatus() {
     const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-    if (authBtn) {
-        if (isLoggedIn) {
-            authBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Logout';
-            authBtn.classList.add('logout-btn');
-            authBtn.onclick = handleLogout;
-        } else {
-            authBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
-            authBtn.classList.remove('logout-btn');
-            authBtn.onclick = handleLogin;
-        }
+    // Hanya terapkan tampilan login admin jika modal admin tersedia (halaman index)
+    if (!authModal || !authBtn) return;
+
+    if (isLoggedIn) {
+        authBtn.innerHTML = '<i class="fas fa-sign-out-alt"></i> Logout';
+        authBtn.classList.add('logout-btn');
+        authBtn.onclick = handleLogout;
+    } else {
+        authBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
+        authBtn.classList.remove('logout-btn');
+        authBtn.onclick = handleLogin;
     }
 }
 
@@ -442,7 +482,8 @@ async function handleLogout() {
     showContent('gallery');
 }
 
-if (authBtn) {
+// Event klik authBtn hanya dipakai di halaman yang punya authModal (admin/index)
+if (authBtn && authModal) {
     authBtn.addEventListener('click', (e) => {
         e.preventDefault();
         const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
@@ -454,7 +495,8 @@ if (authBtn) {
     });
 }
 
-if (loginForm) {
+// Form login admin hanya ada di halaman index (authModal)
+if (loginForm && authModal) {
     loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('login-email').value;
@@ -529,6 +571,8 @@ async function loadGallery() {
     grid.innerHTML = '<p class="loading-text">Memuat galeri...</p>';
 
     try {
+        const profile = await fetchPublicProfile();
+
         const resp = await fetch(API_GALERI_PUBLIK_URL);
         if (!resp.ok) throw new Error(`HTTP error! status: ${resp.status}`);
 
@@ -543,17 +587,22 @@ async function loadGallery() {
             const card = document.createElement('div');
             card.classList.add('photo-card');
             card.setAttribute('role', 'listitem');
-            card.setAttribute('data-description', item.deskripsi || '');
+            const fullDesc = item.deskripsi || '';
+            card.setAttribute('data-description', fullDesc);
             card.setAttribute('data-title', item.judul || '');
+
+            const isLongDesc = fullDesc && fullDesc.length > 100;
+
             card.innerHTML = `
                 <div class="post-author">
-                    <img src="/img/logokinderfieldschool.jpg" alt="Kinderfield-Highfield School Bogor">
-                    <span>Kinderfield-Highfield School Bogor</span>
+                    <img src="${profile.photoUrl || '/img/logokinderfieldschool.jpg'}" alt="${profile.displayName || 'User'}">
+                    <span>${profile.displayName || 'User'}</span>
                 </div>
                 <img src="${imageUrl(item.gambar)}" alt="${item.judul || ''}">
                 <div class="photo-card-info">
                     <h4>${item.judul || 'Tanpa Judul'}</h4>
-                    <p>${item.deskripsi || 'Tanpa Deskripsi'}</p>
+                    <p class="photo-desc">${fullDesc || 'Tanpa Deskripsi'}</p>
+                    ${isLongDesc ? `<button class="see-more-desc" data-id="${item.id}">Lihat selengkapnya</button>` : ''}
                 </div>
                 <div class="card-actions">
                     <div class="action-buttons">
@@ -636,6 +685,23 @@ const galleryCommentCount = document.getElementById("gallery-comment-count");
 let activeGaleriId = null;
 let totalComments = 0;
 
+// Mode campuran komentar
+const isAdminLoggedInForComment = localStorage.getItem('isLoggedIn') === 'true';
+let localUserDataForComment = null;
+try {
+    localUserDataForComment = JSON.parse(localStorage.getItem('userData') || 'null');
+} catch (_) {
+    localUserDataForComment = null;
+}
+
+const isUserLoggedInForComment = !!localUserDataForComment;
+const isLoggedInForComment = isAdminLoggedInForComment || isUserLoggedInForComment;
+
+// Sembunyikan input nama jika sudah punya identitas (admin atau user lokal)
+if (commentName) {
+    commentName.style.display = isLoggedInForComment ? 'none' : 'block';
+}
+
 function loadComments(galeriId) {
     if (!galeriId) return;
 
@@ -646,11 +712,28 @@ function loadComments(galeriId) {
     fetch(`http://127.0.0.1:8000/api/galeri/${galeriId}/comment`)
         .then(response => response.json())
         .then(data => {
+            console.log('Comment data:', data); // Debug log
             data.forEach(comment => {
                 const newComment = document.createElement("div");
                 newComment.classList.add("comment-item");
-                const author = comment.author_name || (comment.user_id ? `User #${comment.user_id}` : 'Anonim');
-                newComment.innerHTML = `<p><strong>${author}:</strong> ${comment.comment}</p>`;
+                const author = comment.author_name || comment.name || (comment.user_id ? `User #${comment.user_id}` : 'Anonim');
+                
+                // Check for admin status in different possible properties
+                const isAdmin = comment.is_admin || 
+                               comment.isAdmin || 
+                               (comment.user && comment.user.is_admin) || 
+                               (comment.user && comment.user.role === 'admin') ||
+                               (comment.author_name && comment.author_name.includes('Kinderfield')); // Temporary fallback for testing
+                
+                const adminBadge = isAdmin ? '<span class="admin-badge">Admin</span>' : '';
+                
+                newComment.innerHTML = `
+                    <p>
+                        <span class="comment-author">
+                            ${author}${adminBadge}
+                        </span>
+                        <span class="comment-text">${comment.comment}</span>
+                    </p>`;
                 commentsList.appendChild(newComment);
                 totalComments++;
             });
@@ -668,12 +751,37 @@ function loadComments(galeriId) {
 
 function postComment() {
     const commentText = commentInput.value.trim();
-    const nameText = commentName.value.trim();
+    const manualNameText = commentName ? commentName.value.trim() : '';
 
     if (!activeGaleriId) return alert('Foto belum dipilih.');
     if (commentText === "") {
         commentMessage.innerHTML = "<p style='color:red;'>Komentar wajib diisi!</p>";
         return;
+    }
+
+    const payload = {
+        galeri_id: activeGaleriId,
+        comment: commentText,
+    };
+
+    // Get user data from localStorage if available
+    const userData = JSON.parse(localStorage.getItem('userData') || '{}');
+    
+    // Determine the name to use
+    if (userData && userData.name) {
+        // User is logged in, use their name
+        payload.name = userData.name;
+        payload.author_name = userData.name;
+    } else if (isAdminLoggedInForComment) {
+        // Admin login: let backend use Auth::user()->name
+    } else if (isUserLoggedInForComment && localUserDataForComment?.name) {
+        // User login via modal: use name from localStorage.userData
+        payload.name = localUserDataForComment.name;
+        payload.author_name = localUserDataForComment.name;
+    } else if (manualNameText) {
+        // No login: use manual name from input
+        payload.name = manualNameText;
+        payload.author_name = manualNameText;
     }
 
     fetch("http://127.0.0.1:8000/api/galeri/comment", {
@@ -682,18 +790,21 @@ function postComment() {
             "Content-Type": "application/json",
             "Accept": "application/json"
         },
-        body: JSON.stringify({
-            galeri_id: activeGaleriId,
-            comment: commentText,
-            author_name: nameText || undefined
-        })
+        body: JSON.stringify(payload)
     })
-    .then(response => response.json())
-    .then(data => {
+    .then(async response => {
+        let data;
+        try { data = await response.json(); } catch { data = {}; }
+
+        if (!response.ok) {
+            const msg = data.message || 'Komentar gagal disimpan di server.';
+            throw new Error(msg);
+        }
+
         const newComment = document.createElement("div");
         newComment.classList.add("comment-item");
-        const author = data.author_name || nameText || 'Anonim';
-        const content = data.comment?.comment || commentText;
+        const author = data.author_name || data.name || nameText || 'Anonim';
+        const content = (data.comment && (data.comment.comment || data.comment)) || data.comment_text || commentText;
         newComment.innerHTML = `<p><strong>${author}:</strong> ${content}</p>`;
         commentsList.appendChild(newComment);
         totalComments++;
@@ -712,7 +823,7 @@ function postComment() {
     })
     .catch(error => {
         console.error("Error:", error);
-        commentMessage.innerHTML = "<p style='color:red;'>Terjadi kesalahan saat mengirim komentar.</p>";
+        commentMessage.innerHTML = `<p style='color:red;'>Terjadi kesalahan saat mengirim komentar: ${error.message}</p>`;
     });
 }
 
@@ -1298,33 +1409,83 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
+// Handler global untuk zoom gambar + caption judul & deskripsi
 document.addEventListener("click", e => {
-    const img = e.target.closest("img");
-    if (!img) return;
+  const img = e.target.closest("img");
+  if (!img) return;
 
-    // hindari gambar kecil (logo, ikon)
-    if (img.width < 120 || img.height < 120) return;
+  // hindari gambar kecil (logo, ikon)
+  if (img.width < 120 || img.height < 120) return;
 
-    const modal = document.getElementById("imageModal");
-    const modalImg = document.getElementById("fullImage");
+  const modal = document.getElementById("imageModal");
+  const modalImg = document.getElementById("fullImage");
+  const titleEl = document.getElementById("fullImageTitle");
+  const descEl = document.getElementById("fullImageDescription");
 
-    modal.style.display = "flex";
-    modalImg.src = img.src;
-    document.body.style.overflow = "hidden";
-  });
+  if (!modal || !modalImg) return;
 
-  document.querySelector(".close-modal").onclick = () => {
-    const modal = document.getElementById("imageModal");
-    modal.style.display = "none";
+  // Cari card terdekat untuk mengambil judul & deskripsi
+  const card = img.closest('.photo-card');
+  const title = card ? (card.getAttribute('data-title') || '') : '';
+  const desc = card ? (card.getAttribute('data-description') || '') : '';
+
+  if (titleEl) titleEl.textContent = title || '';
+  if (descEl) descEl.textContent = desc || '';
+
+  modal.style.display = "flex";
+  modalImg.src = img.src;
+  document.body.style.overflow = "hidden";
+});
+
+// Handler "Lihat selengkapnya" untuk deskripsi panjang (user.html)
+// Sekarang hanya melebarkan teks deskripsi di dalam kartu, TIDAK membuka modal komentar.
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.see-more-desc');
+  if (!btn) return;
+
+  const card = btn.closest('.photo-card');
+  if (!card) return;
+
+  const descEl = card.querySelector('.photo-desc');
+  if (!descEl) return;
+
+  const fullDesc = card.getAttribute('data-description') || '';
+  const isExpanded = descEl.dataset.expanded === 'true';
+
+  if (isExpanded) {
+    // Kembali ke mode singkat (CSS clamp)
+    descEl.textContent = fullDesc || 'Tanpa Deskripsi';
+    descEl.dataset.expanded = 'false';
+    btn.textContent = 'Lihat selengkapnya';
+    descEl.classList.remove('expanded');
+  } else {
+    // Tampilkan deskripsi penuh di dalam kartu
+    descEl.textContent = fullDesc || 'Tanpa Deskripsi';
+    descEl.dataset.expanded = 'true';
+    btn.textContent = 'Tutup';
+    descEl.classList.add('expanded');
+  }
+});
+
+const imageModalEl = document.getElementById("imageModal");
+const imageModalClose = document.querySelector(".close-modal");
+
+if (imageModalClose) {
+  imageModalClose.onclick = () => {
+    if (!imageModalEl) return;
+    imageModalEl.style.display = "none";
     document.body.style.overflow = "auto";
   };
+}
 
-  document.getElementById("imageModal").onclick = e => {
+if (imageModalEl) {
+  imageModalEl.onclick = e => {
     if (e.target.id === "imageModal") {
-      e.target.style.display = "none";
+      imageModalEl.style.display = "none";
       document.body.style.overflow = "auto";
     }
   };
+}
 
   // Global submit handler to ensure preventDefault and API update
   document.addEventListener('submit', async (e) => {

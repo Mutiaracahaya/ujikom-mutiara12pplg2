@@ -29,12 +29,17 @@ class CommentController extends Controller
 
         $payload = [
             'galeri_id' => $request->galeri_id,
-            'comment' => $request->comment,
-            'user_id' => $userId, // Set user_id dari sesi, atau NULL jika anonim
+            'comment'   => $request->comment,
+            'user_id'   => $userId, // Set user_id dari sesi, atau NULL jika anonim
         ];
         // Sertakan author_name hanya jika kolom ada (agar tidak error saat migrasi belum dijalankan)
         if (Schema::hasColumn('comments', 'author_name')) {
             $payload['author_name'] = $request->input('author_name');
+        }
+
+        // Pastikan kolom status selalu terisi untuk menghindari error MySQL
+        if (Schema::hasColumn('comments', 'status')) {
+            $payload['status'] = 'approved';
         }
 
         $comment = Comment::create($payload);

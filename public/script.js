@@ -14,80 +14,109 @@ document.addEventListener('DOMContentLoaded', () => {
     const API_GALERI_PUBLIK_URL = `${API_BASE}/api/galeri`;
     const API_USER_PROFILE_URL = `${API_BASE}/api/admin/profile`;
 
+    // ─── AMBIL PROFIL SEKALI ─────────────────────────────
+    let fotoProfil;
+    let usernameProfil;
+    let descProfil;
+
+    async function loadProfile() {
+        const profileRes = await fetch(`${API_BASE}/api/admin/profile`);
+        const profile = await profileRes.json();
+
+        fotoProfil = profile.foto
+            ? `${API_BASE}/${profile.foto}`
+            : "img/logokinderfieldschool.jpg";
+
+        usernameProfil = profile.username || profile.school_name || profile.name || "Admin Galeri";
+        descProfil = profile.deskripsi || profile.description || "";
+
+        // simpan ke localStorage agar dipakai juga di kartu galeri
+        try {
+            localStorage.setItem('fotoProfil', fotoProfil);
+            localStorage.setItem('usernameProfil', usernameProfil);
+        } catch (_) {}
+
+        // update halaman profile (jika ada)
+        const pic = document.getElementById("profile-pic-img");
+        if (pic) pic.src = fotoProfil;
+
+        const name = document.getElementById("profile-username");
+        if (name) name.textContent = usernameProfil;
+
+        const desc = document.getElementById("profile-desc");
+        if (desc) desc.textContent = descProfil;
+    }
+
+    // Panggil sekali saat halaman dimuat agar usernameProfil terisi
+    loadProfile().catch(() => {});
+
     // **PERBAIKAN FUNGSI imageUrl()**
-    // Fungsi ini sekarang menangani jalur gambar dari database (misalnya, `galeri/namafile.jpg`)
-    // dan mengubahnya menjadi URL yang bisa diakses di web (misalnya, `http://127.0.0.1:8000/storage/galeri/namafile.jpg`)
+    // Fungsi ini menangani jalur gambar dari database dan mengubahnya menjadi URL yang bisa diakses di web
     const imageUrl = (path) => {
         if (!path) return '';
-        // Cek apakah path sudah lengkap, jika ya, gunakan langsung
         if (path.startsWith('http')) {
             return path;
         }
-        // Pastikan path memiliki format yang benar setelah 'storage/'
-        // Menggunakan regex untuk membersihkan `uploads/` jika ada
         const cleanedPath = path.replace(/^uploads\//, '');
-        // Mengembalikan URL lengkap
         return `${STORAGE_BASE}/storage/${cleanedPath}`;
     };
 
-/* =========================
- * Hero Slider Functionality
- * ========================== */
-const slides = document.querySelectorAll('.slide');
-let currentSlide = 0;
-const totalSlides = slides.length;
+    /* =========================
+     * Hero Slider Functionality
+     * ========================== */
+    const slides = document.querySelectorAll('.slide');
+    let currentSlide = 0;
+    const totalSlides = slides.length;
 
-function showSlide(index) {
-    slides.forEach(slide => slide.classList.remove('active'));
-    if (slides[index]) slides[index].classList.add('active');
-}
-
-function nextSlide() {
-    currentSlide = (currentSlide + 1) % totalSlides;
-    showSlide(currentSlide);
-}
-
-// Auto-play slider
-let autoPlayInterval = setInterval(nextSlide, 5000);
-
-/* =========================
- * Scroll to Photo Gallery Function - FIXED
- * ========================== */
-function scrollToPhotoGallery() {
-    // Cari photo-grid (dengan class, bukan ID karena di HTML menggunakan class)
-    const photoGrid = document.querySelector('.photo-grid');
-
-    if (!photoGrid) {
-        console.warn('Photo grid tidak ditemukan');
-        return;
+    function showSlide(index) {
+        slides.forEach(slide => slide.classList.remove('active'));
+        if (slides[index]) slides[index].classList.add('active');
     }
 
-    // Hitung posisi scroll yang tepat
-    const headerHeight = document.querySelector('header').offsetHeight || 0;
-    const photoGridRect = photoGrid.getBoundingClientRect();
-    const currentScrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    function nextSlide() {
+        currentSlide = (currentSlide + 1) % totalSlides;
+        showSlide(currentSlide);
+    }
 
-    // Posisi target dengan offset untuk header dan sedikit ruang
-    const targetScrollTop = photoGridRect.top + currentScrollTop - headerHeight - 50;
+    // Auto-play slider
+    let autoPlayInterval = setInterval(nextSlide, 5000);
 
-    // Scroll ke posisi target
-    window.scrollTo({
-        top: targetScrollTop,
-        behavior: 'smooth'
-    });
+    /* =========================
+     * Scroll to Photo Gallery Function - FIXED
+     * ========================== */
+    function scrollToPhotoGallery() {
+        // Cari photo-grid (dengan class, bukan ID karena di HTML menggunakan class)
+        const photoGrid = document.querySelector('.photo-grid');
 
-// [Moved] Submit handler dipindah ke global scope di bagian bawah file
+        if (!photoGrid) {
+            console.warn('Photo grid tidak ditemukan');
+            return;
+        }
 
-    // Efek visual highlight
-    photoGrid.style.transition = 'all 0.6s ease';
-    photoGrid.style.boxShadow = '0 0 25px rgba(139, 44, 36, 0.4)';
-    photoGrid.style.transform = 'scale(1.01)';
+        // Hitung posisi scroll yang tepat
+        const headerHeight = document.querySelector('header').offsetHeight || 0;
+        const photoGridRect = photoGrid.getBoundingClientRect();
+        const currentScrollTop = window.pageYOffset || document.documentElement.scrollTop;
 
-    setTimeout(() => {
-        photoGrid.style.boxShadow = '';
-        photoGrid.style.transform = 'scale(1)';
-    }, 1500);
-}
+        // Posisi target dengan offset untuk header dan sedikit ruang
+        const targetScrollTop = photoGridRect.top + currentScrollTop - headerHeight - 50;
+
+        // Scroll ke posisi target
+        window.scrollTo({
+            top: targetScrollTop,
+            behavior: 'smooth'
+        });
+
+        // Efek visual highlight
+        photoGrid.style.transition = 'all 0.6s ease';
+        photoGrid.style.boxShadow = '0 0 25px rgba(139, 44, 36, 0.4)';
+        photoGrid.style.transform = 'scale(1.01)';
+
+        setTimeout(() => {
+            photoGrid.style.boxShadow = '';
+            photoGrid.style.transform = 'scale(1)';
+        }, 1500);
+    }
 
 /* =========================
  * Event Listeners untuk Hero Buttons
@@ -281,6 +310,8 @@ const scrollCSS = `
 const styleElement = document.createElement('style');
 styleElement.textContent = scrollCSS;
 document.head.appendChild(styleElement);
+
+
     /* =========================
      * Splash & Canvas animasi
      * (Tidak ada perubahan yang signifikan)
@@ -389,6 +420,10 @@ function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) modal.style.display = 'flex';
 }
+
+// Buat bisa dipanggil dari inline onclick di HTML
+window.closeModal = closeModal;
+window.openModal = openModal;
 
 document.querySelectorAll('.close-btn').forEach(btn =>
     btn.addEventListener('click', (e) => {
@@ -518,7 +553,87 @@ function showContent(page) {
     if (page === 'gallery') loadGallery();
     if (page === 'settings') loadAdminPanel();
     if (page === 'profile') loadUserProfile();
+    if (page === 'users') loadUsersLocal();
 }
+
+// =========================
+// Data User Lokal (tanpa API)
+// =========================
+function loadUsersLocal() {
+    const tbody = document.getElementById('users-table-body');
+    const emptyText = document.getElementById('users-empty-text');
+
+    if (!tbody || !emptyText) return;
+
+    tbody.innerHTML = '';
+
+    let users = [];
+    try {
+        const stored = localStorage.getItem('loggedUsers');
+        if (stored) users = JSON.parse(stored) || [];
+    } catch (_) {
+        users = [];
+    }
+
+    if (!users.length) {
+        emptyText.style.display = 'block';
+        return;
+    }
+
+    emptyText.style.display = 'none';
+
+    users.forEach(u => {
+        const tr = document.createElement('tr');
+        const safeName = u.name || '-';
+        const safeEmail = u.email || '-';
+        tr.innerHTML = `
+            <td>${safeName}</td>
+            <td>${safeEmail}</td>
+            <td style="width:60px;text-align:center;">
+                <button class="comment-delete-btn" title="Hapus user" onclick="deleteUserLocal('${safeEmail.replace(/'/g, "&#39;")}')">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// Hapus user dari localStorage berdasarkan email
+function deleteUserLocal(email) {
+    if (!confirm('Yakin ingin menghapus user ini dari data lokal?')) return;
+
+    const normalized = (email || '').toLowerCase();
+    let users = [];
+    try {
+        const stored = localStorage.getItem('loggedUsers');
+        if (stored) users = JSON.parse(stored) || [];
+    } catch (_) {
+        users = [];
+    }
+
+    const filtered = users.filter(u => (u.email || '').toLowerCase() !== normalized);
+    try {
+        localStorage.setItem('loggedUsers', JSON.stringify(filtered));
+    } catch (_) {}
+
+    // Jika userData memakai email yang sama, kosongkan juga
+    try {
+        const cu = localStorage.getItem('userData');
+        if (cu) {
+            const currentUser = JSON.parse(cu);
+            if ((currentUser.email || '').toLowerCase() === normalized) {
+                localStorage.removeItem('userData');
+            }
+        }
+    } catch (_) {}
+
+    // Refresh tampilan
+    loadUsersLocal();
+}
+
+// Biar bisa dipanggil dari onclick di HTML
+window.deleteUserLocal = deleteUserLocal;
 
 /* =========================
  * Galeri Publik
@@ -540,32 +655,54 @@ async function loadGallery() {
 
         grid.innerHTML = ''; // Bersihkan loading message
         items.forEach(item => {
+            const fotoProfil = localStorage.getItem('fotoProfil') || '/img/logokinderfieldschool.jpg';
+            const usernameProfil = localStorage.getItem('usernameProfil') || 'Kinderfield-Highfield School Bogor';
+
             const card = document.createElement('div');
             card.classList.add('photo-card');
             card.setAttribute('role', 'listitem');
-            card.setAttribute('data-description', item.deskripsi || '');
+            const fullDesc = item.deskripsi || '';
+            card.setAttribute('data-description', fullDesc);
             card.setAttribute('data-title', item.judul || '');
+
+            const isLongDesc = fullDesc && fullDesc.length > 100;
+
             card.innerHTML = `
                 <div class="post-author">
-                    <img src="/img/logokinderfieldschool.jpg" alt="Kinderfield-Highfield School Bogor">
-                    <span>Kinderfield-Highfield School Bogor</span>
+                    <img src="${fotoProfil}" alt="${usernameProfil}">
+                    <span>${usernameProfil}</span>
                 </div>
+
                 <img src="${imageUrl(item.gambar)}" alt="${item.judul || ''}">
+
                 <div class="photo-card-info">
                     <h4>${item.judul || 'Tanpa Judul'}</h4>
-                    <p>${item.deskripsi || 'Tanpa Deskripsi'}</p>
+                    <p class="photo-desc">${fullDesc || 'Tanpa Deskripsi'}</p>
+                    ${isLongDesc ? `<button class="see-more-desc" data-id="${item.id}">Lihat selengkapnya</button>` : ''}
                 </div>
+
                 <div class="card-actions">
                     <div class="action-buttons">
-                        <button class="btn-action btn-like" data-id="${item.id}" aria-label="Suka foto ini"><i class="far fa-heart"></i></button>
-                        <button class="btn-action btn-comment" data-id="${item.id}" aria-label="Lihat komentar"><i class="far fa-comment"></i></button>
-                        <button class="btn-action btn-save" data-id="${item.id}" aria-label="Simpan foto ini"><i class="far fa-bookmark"></i></button>
+                        <button class="btn-action btn-like" data-id="${item.id}" aria-label="Suka foto ini">
+                            <i class="far fa-heart"></i>
+                        </button>
+
+                        <button class="btn-action btn-comment" data-id="${item.id}" aria-label="Lihat komentar">
+                            <i class="far fa-comment"></i>
+                        </button>
+
+                        <button class="btn-action btn-save" data-id="${item.id}" aria-label="Simpan foto ini">
+                            <i class="far fa-bookmark"></i>
+                        </button>
                     </div>
                 </div>
+
                 <div class="like-count">
-                    <span id="like-count-${item.id}">0</span> suka • <span id="comment-count-${item.id}">0</span> komentar
+                    <span id="like-count-${item.id}">0</span> suka •
+                    <span id="comment-count-${item.id}">0</span> komentar
                 </div>
             `;
+
             grid.appendChild(card);
         });
 
@@ -635,6 +772,24 @@ const galleryCommentCount = document.getElementById("gallery-comment-count");
 
 let activeGaleriId = null;
 let totalComments = 0;
+let replyToCommentId = null;
+let replyToAuthorName = '';
+
+// Mode campuran komentar (halaman utama)
+const isAdminLoggedInForComment = localStorage.getItem('isLoggedIn') === 'true';
+let localUserDataForComment = null;
+try {
+    localUserDataForComment = JSON.parse(localStorage.getItem('userData') || 'null');
+} catch (_) {
+    localUserDataForComment = null;
+}
+
+const isUserLoggedInForComment = !!localUserDataForComment;
+const isLoggedInForComment = isAdminLoggedInForComment || isUserLoggedInForComment;
+
+if (commentName) {
+    commentName.style.display = isLoggedInForComment ? 'none' : 'block';
+}
 
 function loadComments(galeriId) {
     if (!galeriId) return;
@@ -649,8 +804,54 @@ function loadComments(galeriId) {
             data.forEach(comment => {
                 const newComment = document.createElement("div");
                 newComment.classList.add("comment-item");
-                const author = comment.author_name || (comment.user_id ? `User #${comment.user_id}` : 'Anonim');
-                newComment.innerHTML = `<p><strong>${author}:</strong> ${comment.comment}</p>`;
+
+                const rawAuthor = comment.author_name || (comment.user_id ? `User #${comment.user_id}` : 'Anonim');
+                const isAdminAuthor = usernameProfil && rawAuthor === usernameProfil;
+
+                // Wrapper teks komentar + badge Admin kalau perlu
+                const textP = document.createElement('p');
+                const badgeHtml = isAdminAuthor
+                    ? ' <span class="comment-badge-admin">Admin</span>'
+                    : '';
+                textP.innerHTML = `<strong>${rawAuthor}</strong>${badgeHtml}: ${comment.comment}`;
+                newComment.appendChild(textP);
+
+                // Container kanan untuk tombol Balas & Hapus
+                const actions = document.createElement('div');
+                actions.className = 'comment-actions';
+
+                // Jika admin login, tampilkan tombol Balas untuk komentar user
+                if (isAdminLoggedInForComment && !isAdminAuthor && comment.id) {
+                    const replyBtn = document.createElement('button');
+                    replyBtn.className = 'comment-reply-btn';
+                    replyBtn.textContent = 'Balas';
+                    replyBtn.addEventListener('click', () => {
+                        replyToCommentId = comment.id;
+                        replyToAuthorName = rawAuthor;
+                        if (commentInput) {
+                            commentInput.placeholder = `Balas ${rawAuthor}...`;
+                            commentInput.focus();
+                        }
+                    });
+                    actions.appendChild(replyBtn);
+                }
+
+                // Jika admin login, tampilkan ikon hapus
+                if (isAdminLoggedInForComment && comment.id) {
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'comment-delete-btn';
+                    deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
+                    deleteBtn.title = 'Hapus komentar ini';
+                    deleteBtn.addEventListener('click', () => {
+                        deleteComment(comment.id, newComment);
+                    });
+                    actions.appendChild(deleteBtn);
+                }
+
+                if (actions.childElementCount > 0) {
+                    newComment.appendChild(actions);
+                }
+
                 commentsList.appendChild(newComment);
                 totalComments++;
             });
@@ -666,14 +867,82 @@ function loadComments(galeriId) {
         .catch(error => console.error("Error saat ambil komentar:", error));
 }
 
+// Hapus komentar (khusus admin di halaman index)
+async function deleteComment(commentId, commentElement) {
+    if (!confirm('Hapus komentar ini?')) return;
+
+    try {
+        const token = localStorage.getItem('token');
+        const resp = await fetch(`${API_BASE}/api/admin/comment/${commentId}`, {
+            method: 'DELETE',
+            headers: {
+                'Accept': 'application/json',
+                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+            }
+        });
+
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+            throw new Error(data.message || 'Gagal menghapus komentar.');
+        }
+
+        // Hapus dari DOM dan update counter
+        if (commentElement && commentElement.parentNode) {
+            commentElement.parentNode.removeChild(commentElement);
+            totalComments = Math.max(0, totalComments - 1);
+            if (commentCount) commentCount.textContent = `${totalComments} komentar`;
+        }
+
+        // Update angka komentar di kartu galeri aktif
+        if (activeGaleriId) {
+            const photoCard = document.querySelector(`.btn-comment[data-id="${activeGaleriId}"]`)?.closest('.photo-card');
+            if (photoCard) {
+                const galleryCount = photoCard.querySelector('.like-count span#comment-count-' + activeGaleriId);
+                if (galleryCount) galleryCount.textContent = totalComments;
+            }
+        }
+
+    } catch (err) {
+        console.error('Error delete comment:', err);
+        alert('Tidak dapat menghapus komentar: ' + err.message);
+    }
+}
+
 function postComment() {
     const commentText = commentInput.value.trim();
-    const nameText = commentName.value.trim();
+    const manualNameText = commentName ? commentName.value.trim() : '';
 
     if (!activeGaleriId) return alert('Foto belum dipilih.');
     if (commentText === "") {
         commentMessage.innerHTML = "<p style='color:red;'>Komentar wajib diisi!</p>";
         return;
+    }
+
+    const payload = {
+        galeri_id: activeGaleriId,
+        comment: commentText,
+    };
+
+    // Tentukan nama yang akan dipakai
+    if (isAdminLoggedInForComment) {
+        // Admin login: gunakan nama profil admin (usernameProfil) atau data admin dari localStorage
+        let adminData = null;
+        try {
+            adminData = JSON.parse(localStorage.getItem('adminData') || 'null');
+        } catch (_) {
+            adminData = null;
+        }
+
+        const adminName = usernameProfil || adminData?.school_name || adminData?.name || 'Admin Galeri';
+        payload.author_name = adminName;
+    } else if (isUserLoggedInForComment && localUserDataForComment?.name) {
+        // Login user via modal: kirim nama dari localStorage.userData
+        payload.name = localUserDataForComment.name;
+        payload.author_name = localUserDataForComment.name;
+    } else if (manualNameText) {
+        // Guest: pakai nama manual dari input
+        payload.name = manualNameText;
+        payload.author_name = manualNameText;
     }
 
     fetch("http://127.0.0.1:8000/api/galeri/comment", {
@@ -682,19 +951,68 @@ function postComment() {
             "Content-Type": "application/json",
             "Accept": "application/json"
         },
-        body: JSON.stringify({
-            galeri_id: activeGaleriId,
-            comment: commentText,
-            author_name: nameText || undefined
-        })
+        body: JSON.stringify(payload)
     })
-    .then(response => response.json())
-    .then(data => {
+    .then(async response => {
+        let data;
+        try { data = await response.json(); } catch { data = {}; }
+
+        if (!response.ok) {
+            const msg = data.message || 'Komentar gagal disimpan di server.';
+            throw new Error(msg);
+        }
+
         const newComment = document.createElement("div");
         newComment.classList.add("comment-item");
-        const author = data.author_name || nameText || 'Anonim';
-        const content = data.comment?.comment || commentText;
-        newComment.innerHTML = `<p><strong>${author}:</strong> ${content}</p>`;
+
+        const author = data.author_name || data.name || payload.author_name || 'Anonim';
+        let content = (data.comment && (data.comment.comment || data.comment)) || data.comment_text || commentText;
+
+        // Jika ini balasan admin ke user tertentu, tambahkan mention di depan
+        if (isAdminLoggedInForComment && replyToAuthorName) {
+            content = `@${replyToAuthorName} ${content}`;
+        }
+
+        const p = document.createElement('p');
+        const isAdminAuthor = usernameProfil && author === usernameProfil;
+        const badgeHtml = isAdminAuthor ? ' <span class="comment-badge-admin">Admin</span>' : '';
+        p.innerHTML = `<strong>${author}</strong>${badgeHtml}: ${content}`;
+        newComment.appendChild(p);
+
+        const actions = document.createElement('div');
+        actions.className = 'comment-actions';
+
+        // Tambahkan tombol Balas & hapus lagi jika admin login
+        if (isAdminLoggedInForComment) {
+            if (!isAdminAuthor) {
+                const replyBtn = document.createElement('button');
+                replyBtn.className = 'comment-reply-btn';
+                replyBtn.textContent = 'Balas';
+                replyBtn.addEventListener('click', () => {
+                    replyToCommentId = data.comment?.id || null;
+                    replyToAuthorName = author;
+                    if (commentInput) {
+                        commentInput.placeholder = `Balas ${author}...`;
+                        commentInput.focus();
+                    }
+                });
+                actions.appendChild(replyBtn);
+            }
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'comment-delete-btn';
+            deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
+            deleteBtn.title = 'Hapus komentar ini';
+            deleteBtn.addEventListener('click', () => {
+                deleteComment(data.comment?.id, newComment);
+            });
+            actions.appendChild(deleteBtn);
+        }
+
+        if (actions.childElementCount > 0) {
+            newComment.appendChild(actions);
+        }
+
         commentsList.appendChild(newComment);
         totalComments++;
         commentCount.textContent = `${totalComments} komentar`;
@@ -707,12 +1025,17 @@ function postComment() {
 
         commentMessage.innerHTML = "<p style='color:green;'>Komentar berhasil dikirim!</p>";
         commentInput.value = "";
-        commentName.value = "";
+        if (commentName) commentName.value = "";
+
+        // Reset mode balasan
+        replyToCommentId = null;
+        replyToAuthorName = '';
+        if (commentInput) commentInput.placeholder = 'Tulis komentar...';
         setTimeout(() => commentMessage.innerHTML = "", 3000);
     })
     .catch(error => {
         console.error("Error:", error);
-        commentMessage.innerHTML = "<p style='color:red;'>Terjadi kesalahan saat mengirim komentar.</p>";
+        commentMessage.innerHTML = `<p style='color:red;'>Terjadi kesalahan saat mengirim komentar: ${error.message}</p>`;
     });
 }
 
@@ -805,6 +1128,14 @@ if (searchInput && photoGrid) {
      * Panel Admin (Settings)
      * ========================== */
     const addPhotoForm = document.getElementById('add-photo-form');
+    const editPhotoModal = document.getElementById('editPhotoModal');
+    const editPhotoForm = document.getElementById('editPhotoForm');
+    const editPhotoIdInput = document.getElementById('editPhotoId');
+    const editTitleInput = document.getElementById('editTitle');
+    const editDescriptionInput = document.getElementById('editDescription');
+    const deletePhotoModal = document.getElementById('deletePhotoModal');
+    const deletePhotoIdInput = document.getElementById('deletePhotoId');
+    const confirmDeletePhotoBtn = document.getElementById('confirmDeletePhotoBtn');
 
     async function loadAdminPanel() {
         const list = document.getElementById('admin-photo-list');
@@ -885,75 +1216,139 @@ if (searchInput && photoGrid) {
     }
 
     async function handleEdit(id) {
-    const token = localStorage.getItem('token');
-    if (!token) {
-        alert('Anda tidak memiliki akses. Silakan login.');
-        handleLogout();
-        return;
-    }
-
-    try {
-        // 1. Ambil data item yang akan diedit dari API
-        const resp = await fetch(`${API_GALERI_URL}/${id}`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (!resp.ok) {
-            const errorData = await resp.json();
-            throw new Error(errorData.message || 'Gagal mengambil data foto.');
+        const token = localStorage.getItem('token');
+        if (!token) {
+            alert('Anda tidak memiliki akses. Silakan login.');
+            handleLogout();
+            return;
         }
 
-        const currentItem = await resp.json();
-
-        // 2. Minta judul dan deskripsi baru dari pengguna, dengan nilai default yang sudah ada
-        const newTitle = prompt('Masukkan judul baru:', currentItem.judul);
-        if (newTitle === null) return; // Pengguna membatalkan
-
-        const newDescription = prompt('Masukkan deskripsi baru:', currentItem.deskripsi);
-        if (newDescription === null) return; // Pengguna membatalkan
-
-        // 3. Kirim data yang diperbarui ke API
-        const updateResp = await fetch(`${API_GALERI_URL}/${id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({ judul: newTitle, deskripsi: newDescription })
-        });
-
-        const updateData = await updateResp.json();
-        if (!updateResp.ok) throw new Error(updateData.message || 'Gagal memperbarui foto.');
-
-        alert('Foto berhasil diperbarui.');
-        loadAdminPanel();
-    } catch (e) {
-        console.error('Error saat mengedit foto:', e);
-        alert('Terjadi kesalahan saat memperbarui foto: ' + e.message);
-    }
-}
-
-    async function handleDelete(id) {
-        if (!confirm('Apakah Anda yakin ingin menghapus foto ini?')) return;
-        const token = localStorage.getItem('token');
         try {
+            // Ambil data item yang akan diedit dari API
             const resp = await fetch(`${API_GALERI_URL}/${id}`, {
-                method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            if (resp.status === 401) {
-                alert('Sesi Anda habis. Silakan login ulang.');
+
+            if (!resp.ok) {
+                const errorData = await resp.json();
+                throw new Error(errorData.message || 'Gagal mengambil data foto.');
+            }
+
+            const currentItem = await resp.json();
+
+            // Isi form modal dengan data yang ada
+            if (editPhotoIdInput) editPhotoIdInput.value = currentItem.id;
+            if (editTitleInput) editTitleInput.value = currentItem.judul || '';
+            if (editDescriptionInput) editDescriptionInput.value = currentItem.deskripsi || '';
+
+            // Buka modal edit foto
+            if (typeof openModal === 'function' && editPhotoModal) {
+                openModal('editPhotoModal');
+            } else if (editPhotoModal) {
+                editPhotoModal.style.display = 'block';
+            }
+        } catch (e) {
+            console.error('Error saat mengedit foto:', e);
+            alert('Terjadi kesalahan saat mengambil data foto: ' + e.message);
+        }
+    }
+
+    if (editPhotoForm) {
+        editPhotoForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Anda tidak memiliki akses. Silakan login.');
                 handleLogout();
                 return;
             }
-            const data = await resp.json();
-            if (!resp.ok) throw new Error(data.message || 'Terjadi kesalahan.');
-            alert('Foto berhasil dihapus.');
-            loadAdminPanel();
-        } catch (e) {
-            console.error(e);
-            alert('Terjadi kesalahan saat menghapus foto.');
+
+            const id = editPhotoIdInput ? editPhotoIdInput.value : null;
+            if (!id) {
+                alert('Data foto tidak valid.');
+                return;
+            }
+
+            const judul = editTitleInput ? editTitleInput.value.trim() : '';
+            const deskripsi = editDescriptionInput ? editDescriptionInput.value.trim() : '';
+
+            try {
+                const updateResp = await fetch(`${API_GALERI_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ judul, deskripsi })
+                });
+
+                const updateData = await updateResp.json();
+                if (!updateResp.ok) throw new Error(updateData.message || 'Gagal memperbarui foto.');
+
+                // Tutup modal
+                if (typeof closeModal === 'function' && editPhotoModal) {
+                    closeModal('editPhotoModal');
+                } else if (editPhotoModal) {
+                    editPhotoModal.style.display = 'none';
+                }
+
+                alert('Foto berhasil diperbarui.');
+                loadAdminPanel();
+            } catch (err) {
+                console.error('Error saat memperbarui foto:', err);
+                alert('Terjadi kesalahan saat memperbarui foto: ' + err.message);
+            }
+        });
+    }
+
+    async function handleDelete(id) {
+        // Simpan id ke hidden input dan buka modal konfirmasi
+        if (deletePhotoIdInput) deletePhotoIdInput.value = id;
+
+        if (typeof openModal === 'function' && deletePhotoModal) {
+            openModal('deletePhotoModal');
+        } else if (deletePhotoModal) {
+            deletePhotoModal.style.display = 'flex';
         }
     }
 
-   /* =========================
+    if (confirmDeletePhotoBtn && deletePhotoIdInput) {
+        confirmDeletePhotoBtn.addEventListener('click', async () => {
+            const id = deletePhotoIdInput.value;
+            if (!id) return;
+
+            const token = localStorage.getItem('token');
+            try {
+                const resp = await fetch(`${API_GALERI_URL}/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (resp.status === 401) {
+                    alert('Sesi Anda habis. Silakan login ulang.');
+                    handleLogout();
+                    return;
+                }
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.message || 'Terjadi kesalahan.');
+
+                // Tutup modal dan refresh daftar foto
+                if (typeof closeModal === 'function' && deletePhotoModal) {
+                    closeModal('deletePhotoModal');
+                } else if (deletePhotoModal) {
+                    deletePhotoModal.style.display = 'none';
+                }
+
+                alert('Foto berhasil dihapus.');
+                loadAdminPanel();
+            } catch (e) {
+                console.error(e);
+                alert('Terjadi kesalahan saat menghapus foto.');
+            }
+        });
+    }
+
+  /* =========================
  * Profil Publik (User.html)
  * ========================== */
 async function loadUserProfile() {
@@ -974,32 +1369,52 @@ async function loadUserProfile() {
     if (profileDesc) profileDesc.textContent = 'bogor@kinderfield.sch.id';
     if (profilePic) profilePic.src = '/img/logokinderfieldschool.jpg';
 
-    // Coba muat profil secara publik (tanpa login). Jika 401, coba pakai token bila ada.
+    // Coba muat profil
     try {
         let resp = await fetch(API_USER_PROFILE_URL);
+
         if (resp.status === 401 && localStorage.getItem('token')) {
-            resp = await fetch(API_USER_PROFILE_URL, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+            resp = await fetch(API_USER_PROFILE_URL, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
         }
+
         if (resp.ok) {
             const data = await resp.json();
             if (data) {
-                if (profileUsername && (data.school_name || data.username)) profileUsername.textContent = data.school_name || data.username;
-                if (profileName && (data.school_name || data.name)) profileName.textContent = data.school_name || data.name;
-                if (profileDesc && (data.bio || data.description)) profileDesc.textContent = data.bio || data.description;
-                if (profilePic && (data.photo || data.photo_url)) profilePic.src = data.photo_url || imageUrl(data.photo);
+                if (profileUsername && (data.school_name || data.username))
+                    profileUsername.textContent = data.school_name || data.username;
+
+                if (profileName && (data.school_name || data.name))
+                    profileName.textContent = data.school_name || data.name;
+
+                if (profileDesc && (data.bio || data.description))
+                    profileDesc.textContent = data.bio || data.description;
+
+                if (profilePic && (data.photo || data.photo_url))
+                    profilePic.src = data.photo_url || imageUrl(data.photo);
+
+                // Simpan di localStorage
+                localStorage.setItem("fotoProfil", profilePic.src);
+                localStorage.setItem("usernameProfil", profileUsername.textContent);
             }
         }
-    } catch (_) { /* fallback to defaults */ }
+
+    } catch (err) {
+        console.error("Gagal memuat profil:", err);
+    }
 
     // Tampilkan foto galeri publik
     if (profileGrid) {
         profileGrid.innerHTML = '<p class="loading-text">Memuat foto...</p>';
+
         try {
             const resp = await fetch(`${API_BASE}/api/galeri`);
             if (!resp.ok) throw new Error(`HTTP error! status: ${resp.status}`);
-            const items = await resp.json();
 
+            const items = await resp.json();
             profileGrid.innerHTML = '';
+
             if (!Array.isArray(items) || items.length === 0) {
                 profileGrid.innerHTML = '<p class="muted">Belum ada foto.</p>';
                 return;
@@ -1012,15 +1427,21 @@ async function loadUserProfile() {
                 img.classList.add('profile-photo');
                 profileGrid.appendChild(img);
             });
+
         } catch (e) {
             console.error('Error fetching user profile photos:', e);
             profileGrid.innerHTML = '<p class="error-text">Gagal memuat foto.</p>';
         }
     }
-}
+} // ← PENUTUP loadUserProfile *yang hilang sebelumnya*
 
-// Edit profile (modal + API)
+
+
+/* =========================
+ * Edit profile (modal + API)
+ * ========================== */
 document.addEventListener('DOMContentLoaded', () => {
+
     const editBtn = document.getElementById('edit-profile-btn');
     const modal = document.getElementById('editProfileModal');
     const closeModalBtn = document.getElementById('closeModal');
@@ -1028,7 +1449,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (editBtn) {
         editBtn.addEventListener('click', async () => {
-            // Prefill from current DOM/API
             const unameEl = document.getElementById('profile-username');
             const descEl = document.getElementById('profile-description');
             document.getElementById('username').value = unameEl?.textContent || '';
@@ -1052,17 +1472,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 const unameEl = document.getElementById('profile-username');
                 const descEl = document.getElementById('profile-description');
                 const picEl = document.getElementById('profile-pic-img');
+
                 if (unameEl && newUsername) unameEl.textContent = newUsername;
                 if (descEl) descEl.textContent = newDesc || '';
+
                 if (fileInput.files[0]) {
                     const reader = new FileReader();
-                    reader.onload = (ev) => { if (picEl) picEl.src = ev.target.result; };
+                    reader.onload = (ev) => {
+                        if (picEl) picEl.src = ev.target.result;
+                    };
                     reader.readAsDataURL(fileInput.files[0]);
                 }
             };
 
-            // Try API update
             const token = localStorage.getItem('token');
+
             if (localStorage.getItem('isLoggedIn') === 'true' && token) {
                 try {
                     const fd = new FormData();
@@ -1077,23 +1501,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
 
                     if (!resp.ok) throw new Error('Gagal menyimpan profil.');
+
                     applyToDOM();
                     alert('Profil berhasil diperbarui.');
                     modal.style.display = 'none';
                     return;
+
                 } catch (err) {
                     console.warn('Gagal update via API, fallback ke localStorage:', err);
                 }
             }
 
-            // Fallback: simpan local
+            // Fallback local
             if (newUsername) localStorage.setItem('profile_username', newUsername);
             localStorage.setItem('profile_description', newDesc || '');
+
             if (fileInput.files[0]) {
                 const reader = new FileReader();
                 reader.onload = (e2) => localStorage.setItem('profile_photo_dataurl', e2.target.result);
                 reader.readAsDataURL(fileInput.files[0]);
             }
+
             applyToDOM();
             alert('Profil disimpan secara lokal.');
             modal.style.display = 'none';
@@ -1102,39 +1530,40 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-    /* =========================
-     * Init
-     * ========================== */
-    checkAuthStatus();
-    showContent('gallery');
+/* =========================
+ * Init
+ * ========================== */
+checkAuthStatus();
+showContent('gallery');
 
 
-            // Smooth scroll for navigation
-            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-                anchor.addEventListener('click', function (e) {
-                    const href = this.getAttribute('href');
-                    if (!href || href === '#') return; // abaikan href kosong
-                    e.preventDefault();
-                    const target = document.querySelector(href);
-                    if (target) {
-                        target.scrollIntoView({ behavior: 'smooth' });
-                    }
-                });
-            });
+// Smooth scroll
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+        const href = this.getAttribute('href');
+        if (!href || href === '#') return;
+        e.preventDefault();
 
-            // Header scroll effect
-            window.addEventListener('scroll', function() {
-                const header = document.querySelector('.header');
-                if (!header) return;
-                if (window.scrollY > 100) {
-                    header.style.background = 'rgba(255, 255, 255, 0.98)';
-                    header.style.boxShadow = '0 2px 20px rgba(0,0,0,0.1)';
-                } else {
-                    header.style.background = 'rgba(255, 255, 255, 0.95)';
-                    header.style.boxShadow = 'none';
-                }
-            });
-        });
+        const target = document.querySelector(href);
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+    });
+});
+
+// Header scroll effect
+window.addEventListener('scroll', function () {
+    const header = document.querySelector('.header');
+
+    if (!header) return;
+
+    if (window.scrollY > 100) {
+        header.style.background = 'rgba(255, 255, 255, 0.98)';
+        header.style.boxShadow = '0 2px 20px rgba(0,0,0,0.1)';
+    } else {
+        header.style.background = 'rgba(255, 255, 255, 0.95)';
+        header.style.boxShadow = 'none';
+    }
+});
+
 
        // Auto smooth scroll saat website dibuka
 window.addEventListener("load", () => {
@@ -1278,15 +1707,16 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // Backup: Jika tombol memiliki ID scrollToGallery
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     const scrollBtn = document.getElementById('scrollToGallery');
+
     if (scrollBtn) {
         scrollBtn.onclick = function(e) {
             e.preventDefault();
 
             const photoGrid = document.querySelector('.photo-grid');
             if (photoGrid) {
-                const headerHeight = 100; // Approximate header height
+                const headerHeight = 100;
                 const targetPosition = photoGrid.offsetTop - headerHeight;
 
                 window.scrollTo({
@@ -1298,38 +1728,90 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-document.addEventListener("click", e => {
+// ========== IMAGE MODAL VIEWER ==========
+document.addEventListener("click", (e) => {
     const img = e.target.closest("img");
     if (!img) return;
 
-    // hindari gambar kecil (logo, ikon)
+    // Hindari gambar kecil (logo)
     if (img.width < 120 || img.height < 120) return;
 
     const modal = document.getElementById("imageModal");
     const modalImg = document.getElementById("fullImage");
+    const titleEl = document.getElementById("fullImageTitle");
+    const descEl = document.getElementById("fullImageDescription");
+
+    if (!modal || !modalImg) return;
+
+    // Cari card terdekat untuk mengambil judul & deskripsi
+    const card = img.closest('.photo-card');
+    const title = card ? (card.getAttribute('data-title') || '') : '';
+    const desc = card ? (card.getAttribute('data-description') || '') : '';
+
+    if (titleEl) titleEl.textContent = title || '';
+    if (descEl) descEl.textContent = desc || '';
 
     modal.style.display = "flex";
     modalImg.src = img.src;
     document.body.style.overflow = "hidden";
-  });
+});
 
-  document.querySelector(".close-modal").onclick = () => {
-    const modal = document.getElementById("imageModal");
-    modal.style.display = "none";
-    document.body.style.overflow = "auto";
-  };
+// Handler "Lihat selengkapnya" untuk deskripsi panjang (index.html)
+// Sekarang hanya melebarkan teks deskripsi di dalam kartu, TIDAK membuka modal komentar.
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.see-more-desc');
+    if (!btn) return;
 
-  document.getElementById("imageModal").onclick = e => {
-    if (e.target.id === "imageModal") {
-      e.target.style.display = "none";
-      document.body.style.overflow = "auto";
+    const card = btn.closest('.photo-card');
+    if (!card) return;
+
+    const descEl = card.querySelector('.photo-desc');
+    if (!descEl) return;
+
+    const fullDesc = card.getAttribute('data-description') || '';
+
+    const isExpanded = descEl.dataset.expanded === 'true';
+
+    if (isExpanded) {
+        // Kembali ke mode singkat (CSS clamp)
+        descEl.textContent = fullDesc || 'Tanpa Deskripsi';
+        descEl.dataset.expanded = 'false';
+        btn.textContent = 'Lihat selengkapnya';
+        descEl.classList.remove('expanded');
+    } else {
+        // Tampilkan deskripsi penuh di dalam kartu
+        descEl.textContent = fullDesc || 'Tanpa Deskripsi';
+        descEl.dataset.expanded = 'true';
+        btn.textContent = 'Tutup';
+        descEl.classList.add('expanded');
     }
-  };
+});
 
-  // Global submit handler to ensure preventDefault and API update
-  document.addEventListener('submit', async (e) => {
+const imageModalElIndex = document.getElementById("imageModal");
+const imageModalCloseIndex = document.querySelector(".close-modal");
+
+if (imageModalCloseIndex) {
+    imageModalCloseIndex.onclick = () => {
+        if (!imageModalElIndex) return;
+        imageModalElIndex.style.display = "none";
+        document.body.style.overflow = "auto";
+    };
+}
+
+if (imageModalElIndex) {
+    imageModalElIndex.onclick = (e) => {
+        if (e.target.id === "imageModal") {
+            imageModalElIndex.style.display = "none";
+            document.body.style.overflow = "auto";
+        }
+    };
+}
+
+// ========== GLOBAL SUBMIT HANDLER (EDIT PROFILE) ==========
+document.addEventListener('submit', async (e) => {
     const form = e.target;
     if (!form || form.id !== 'editProfileForm') return;
+
     e.preventDefault();
 
     const newUsername = document.getElementById('username').value.trim();
@@ -1338,63 +1820,85 @@ document.addEventListener("click", e => {
     const modal = document.getElementById('editProfileModal');
 
     const token = localStorage.getItem('token');
+
+    // ========== TRY SAVE VIA API ==========
     if (localStorage.getItem('isLoggedIn') === 'true' && token) {
-      try {
-        const fd = new FormData();
-        if (newUsername) fd.append('school_name', newUsername);
-        if (newDesc) fd.append('bio', newDesc);
-        if (fileInput.files[0]) fd.append('photo', fileInput.files[0]);
+        try {
+            const fd = new FormData();
+            if (newUsername) fd.append('school_name', newUsername);
+            if (newDesc) fd.append('bio', newDesc);
+            if (fileInput.files[0]) fd.append('photo', fileInput.files[0]);
 
-        const resp = await fetch('http://127.0.0.1:8000/api/admin/profile', {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}` },
-          body: fd
-        });
-        if (!resp.ok) {
-          let errBody;
-          try { errBody = await resp.clone().json(); } catch (_) { try { errBody = await resp.text(); } catch (_) { errBody = null; } }
-          console.error('Update profile API failed', { status: resp.status, body: errBody });
-          const message = (errBody && errBody.message) ? errBody.message : `Gagal menyimpan profil. (status ${resp.status})`;
-          throw new Error(message);
+            const resp = await fetch('http://127.0.0.1:8000/api/admin/profile', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: fd
+            });
+
+            if (!resp.ok) {
+                let errBody;
+                try { errBody = await resp.clone().json(); }
+                catch { try { errBody = await resp.text(); } catch { errBody = null; } }
+
+                const message = (errBody && errBody.message)
+                    ? errBody.message
+                    : `Gagal menyimpan profil. (status ${resp.status})`;
+
+                throw new Error(message);
+            }
+
+            const result = await resp.json();
+
+            // Update DOM
+            const unameEl = document.getElementById('profile-username');
+            const nameEl = document.getElementById('profile-name-ig');
+            const descEl = document.getElementById('profile-description');
+            const picEl = document.getElementById('profile-pic-img');
+
+            if (unameEl) unameEl.textContent = result.school_name || newUsername;
+            if (nameEl) nameEl.textContent = result.school_name || newUsername;
+            if (descEl) descEl.textContent = result.bio ?? newDesc ?? '';
+
+            if (picEl && (result.photo_url || result.photo)) {
+                picEl.src = (result.photo_url || imageUrl(result.photo)) + `?v=${Date.now()}`;
+            }
+
+            try { await loadUserProfile(); } catch { }
+
+            alert('Profil berhasil diperbarui.');
+            if (modal) modal.style.display = 'none';
+
+            return;
+        } catch (err) {
+            console.warn('Update profil via API gagal (fallback lokal):', err);
         }
-        const result = await resp.json();
-
-        const unameEl = document.getElementById('profile-username');
-        const nameEl = document.getElementById('profile-name-ig');
-        const descEl = document.getElementById('profile-description');
-        const picEl = document.getElementById('profile-pic-img');
-        if (unameEl && (result.school_name || newUsername)) unameEl.textContent = result.school_name || newUsername;
-        if (nameEl && (result.school_name || newUsername)) nameEl.textContent = result.school_name || newUsername;
-        if (descEl) descEl.textContent = result.bio ?? newDesc ?? '';
-        if (picEl && (result.photo_url || result.photo)) {
-          const newSrc = (result.photo_url || imageUrl(result.photo)) + `?v=${Date.now()}`;
-          picEl.src = newSrc;
-        }
-
-        try { await loadUserProfile(); } catch(_) {}
-        alert('Profil berhasil diperbarui.');
-        if (modal) modal.style.display = 'none';
-        return;
-      } catch (err) {
-        console.warn('Update profil via API gagal (fallback lokal):', err);
-      }
     }
 
-    // Fallback localStorage
+    // ========== FALLBACK LOCAL STORAGE ==========
     if (newUsername) localStorage.setItem('profile_username', newUsername);
     localStorage.setItem('profile_description', newDesc || '');
+
     if (fileInput.files[0]) {
-      const r = new FileReader();
-      r.onload = (e2) => localStorage.setItem('profile_photo_dataurl', e2.target.result);
-      r.readAsDataURL(fileInput.files[0]);
+        const r = new FileReader();
+        r.onload = (e2) => localStorage.setItem('profile_photo_dataurl', e2.target.result);
+        r.readAsDataURL(fileInput.files[0]);
     }
+
     const unameEl = document.getElementById('profile-username');
     const nameEl = document.getElementById('profile-name-ig');
     const descEl = document.getElementById('profile-description');
-    const picEl = document.getElementById('profile-pic-img');
-    if (unameEl && newUsername) unameEl.textContent = newUsername;
-    if (nameEl && newUsername) nameEl.textContent = newUsername;
+
+    if (unameEl) unameEl.textContent = newUsername;
+    if (nameEl) nameEl.textContent = newUsername;
     if (descEl) descEl.textContent = newDesc || '';
+
     alert('Profil disimpan secara lokal.');
     if (modal) modal.style.display = 'none';
-  });
+});
+
+// ========== INIT (PERBAIKAN: loadProfile → loadUserProfile) ==========
+loadUserProfile().then(() => {
+    loadGallery(); // load galeri SETELAH profil siap
+});
+
+});

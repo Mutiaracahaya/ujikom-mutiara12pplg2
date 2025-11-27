@@ -17,6 +17,7 @@ class Comment extends Model
         'galeri_id',
         'comment',
         'author_name',
+        'status',
     ];
 
     /**

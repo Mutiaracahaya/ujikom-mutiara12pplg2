@@ -17,6 +17,24 @@
         box-sizing: border-box;
     }
 
+    /* Samakan tampilan textarea komentar dengan input nama */
+    .comment-box input[type="text"],
+    .comment-box textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid #DEDEDE;
+        font-family: inherit;
+        font-size: 0.95rem;
+        box-sizing: border-box;
+        margin-bottom: 10px;
+    }
+
+    .comment-box textarea {
+        resize: vertical;
+        min-height: 80px;
+    }
+
     body {
         font-family: 'Poppins', sans-serif;
         /* Latar belakang utama dengan warna maroon dari gambar */
@@ -1238,6 +1256,20 @@
         font-weight: 600;
         color: #800000;
         margin-right: 5px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .admin-badge {
+        background-color: #DC3545;
+        color: white;
+        font-size: 0.7rem;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        margin-left: 5px;
     }
 
     #commentModal .comment-text {
@@ -1362,12 +1394,8 @@
             <form id="userLoginForm">
                 <input type="text" id="userName" name="name" placeholder="Nama Lengkap" required>
                 <input type="email" id="userEmail" name="email" placeholder="Email" required>
-                <input type="tel" id="userPhone" name="phone" placeholder="Nomor Telepon" required pattern="[0-9]{10,13}">
                 <button type="submit">Login</button>
             </form>
-            <div class="modal-switch">
-                <p>Belum punya akun? <a href="#">Hubungi admin untuk pendaftaran</a></p>
-            </div>
         </div>
     </div>
 
@@ -1422,9 +1450,10 @@
             <a href="#" class="active" data-page="gallery">
                 <i class="fas fa-images"></i> Galeri
             </a>
-
+            <a href="#" data-page="news">
+                <i class="fas fa-newspaper"></i> Berita
+            </a>
             <a href="#" data-page="profile">
-
                 <i class="fas fa-user"></i> Profil
             </a>
             <a href="#" data-page="about">
@@ -1455,13 +1484,108 @@
                 </div>
             </section>
 
+            <section id="news-content">
+                <div class="news-page">
+                    <header class="news-header">
+                        <h3>Berita Sekolah</h3>
+                        <p>Update kegiatan, pengumuman, dan prestasi terbaru dari Kinderfield-Highfield School Bogor.</p>
+                    </header>
+
+                    <div class="news-layout">
+                        <div class="news-main-column">
+                            <article class="news-hero">
+                                <div class="news-hero-media">
+                                    <img src="img/s1.jpg" alt="Pembukaan Tahun Ajaran Baru" class="news-hero-image">
+                                </div>
+                                <div class="news-hero-body">
+                                    <div class="news-hero-tag">Berita Utama</div>
+                                    <h2 class="news-hero-title">Pembukaan Tahun Ajaran Baru 2025/2026</h2>
+                                    <p class="news-meta">Senin, 15 Juli 2025 • Kampus Kinderfield-Highfield School Bogor</p>
+                                    <p class="news-hero-text">
+                                        Suasana meriah menyambut kedatangan siswa-siswi baru dan lama pada pembukaan tahun ajaran 2025/2026.
+                                        Berbagai rangkaian kegiatan dilakukan, mulai dari penyambutan oleh Kepala Sekolah, perkenalan guru,
+                                        hingga campus tour yang dipandu oleh para student ambassador.
+                                    </p>
+                                </div>
+                            </article>
+
+                            <div class="news-list">
+                                <article class="news-card">
+                                    <div class="news-card-thumb-wrapper">
+                                        <img src="img/s2.jpg" alt="Festival Seni & Budaya" class="news-card-thumb">
+                                    </div>
+                                    <div class="news-card-body">
+                                        <h3 class="news-card-title">Festival Seni & Budaya Sekolah</h3>
+                                        <p class="news-meta">Sabtu, 22 Juni 2025</p>
+                                        <p class="news-card-text">
+                                            Siswa menampilkan beragam pertunjukan seni, mulai dari tarian tradisional, modern dance,
+                                            paduan suara, hingga pameran karya visual art yang kreatif.
+                                        </p>
+                                    </div>
+                                </article>
+
+                                <article class="news-card">
+                                    <div class="news-card-thumb-wrapper">
+                                        <img src="img/s3.jpg" alt="Prestasi Olimpiade Sains" class="news-card-thumb">
+                                    </div>
+                                    <div class="news-card-body">
+                                        <h3 class="news-card-title">Prestasi Olimpiade Sains Tingkat Kota</h3>
+                                        <p class="news-meta">Rabu, 5 Juni 2025</p>
+                                        <p class="news-card-text">
+                                            Beberapa siswa Kinderfield-Highfield School Bogor berhasil meraih medali emas dan perak
+                                            pada ajang Olimpiade Sains tingkat Kota Bogor untuk kategori Matematika dan IPA.
+                                        </p>
+                                    </div>
+                                </article>
+
+                                <article class="news-card">
+                                    <div class="news-card-thumb-wrapper">
+                                        <img src="img/s4.jpg" alt="Kunjungan Edukasi" class="news-card-thumb">
+                                    </div>
+                                    <div class="news-card-body">
+                                        <h3 class="news-card-title">Kunjungan Edukasi ke Museum Nasional</h3>
+                                        <p class="news-meta">Jumat, 10 Mei 2025</p>
+                                        <p class="news-card-text">
+                                            Melalui kegiatan field trip, siswa belajar sejarah dan kebudayaan Indonesia secara langsung
+                                            dengan pendampingan dari guru dan pemandu museum.
+                                        </p>
+                                    </div>
+                                </article>
+                            </div>
+                        </div>
+
+                        <aside class="news-sidebar">
+                            <h4 class="news-sidebar-title">Berita Lainnya</h4>
+                            <ul class="news-sidebar-list">
+                                <li>
+                                    <a href="#" class="news-sidebar-link">Workshop Parenting: Mendampingi Anak di Era Digital</a>
+                                    <span class="news-meta">April 2025</span>
+                                </li>
+                                <li>
+                                    <a href="#" class="news-sidebar-link">Program Beasiswa Prestasi Tahun Ajaran 2025/2026</a>
+                                    <span class="news-meta">Maret 2025</span>
+                                </li>
+                                <li>
+                                    <a href="#" class="news-sidebar-link">Pameran Proyek STEAM Siswa</a>
+                                    <span class="news-meta">Februari 2025</span>
+                                </li>
+                                <li>
+                                    <a href="#" class="news-sidebar-link">Penguatan Program Literasi di Perpustakaan Sekolah</a>
+                                    <span class="news-meta">Januari 2025</span>
+                                </li>
+                            </ul>
+                        </aside>
+                    </div>
+                </div>
+            </section>
+
             <div id="commentModal" class="modal">
                 <div class="modal-content">
                     <span class="close-btn" onclick="closeModal('commentModal')">×</span>
                     <div class="modal-header">
                         <h3>Komentar</h3>
                     </div>
-                    <p> <span id="like-count">0 suka</span>
+                    <p> 
                          <span id="comment-count">0 komentar</span>
                          </p>
                     <div id="comment-message"></div>
@@ -1632,52 +1756,151 @@
 <!-- Modal Foto Fullscreen -->
 <div id="imageModal" class="image-modal">
     <span class="close-modal">&times;</span>
-    <img id="fullImage" class="modal-content" alt="">
+    <div class="modal-inner" style="display:flex;flex-direction:column;align-items:center;gap:16px;max-width:90vw;max-height:90vh;">
+        <img id="fullImage" class="modal-content" alt="" style="max-width:100%;max-height:70vh;object-fit:contain;border-radius:10px;">
+        <div id="imageCaption" style="background:#ffffff;padding:12px 18px;border-radius:10px;max-width:100%;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+            <h4 id="fullImageTitle" style="margin:0 0 4px;font-size:1rem;color:#800000;"></h4>
+            <p id="fullImageDescription" style="margin:0;font-size:0.9rem;color:#000000;"></p>
+        </div>
+    </div>
   </div>
+
+    <!-- Modal Konfirmasi Logout User -->
+    <div id="userLogoutModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="closeUserLogoutModal">&times;</span>
+            <h3>Logout</h3>
+            <p>Apakah Anda ingin logout?</p>
+            <div class="button-group">
+                <button id="confirmUserLogout" class="save-btn">Logout</button>
+                <button id="cancelUserLogout" class="logout-btn">Tidak</button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        // Tampilkan modal login saat tombol login diklik
+        // Tampilkan modal login saat tombol login diklik (untuk user biasa, bukan admin)
         const authBtn = document.getElementById('auth-btn');
         const userLoginModal = document.getElementById('userLoginModal');
         const closeLoginModal = document.getElementById('closeLoginModal');
         const userLoginForm = document.getElementById('userLoginForm');
 
-        // Buka modal
-        authBtn.addEventListener('click', () => {
-            userLoginModal.style.display = 'flex';
-        });
+        // Modal konfirmasi logout user
+        const userLogoutModal = document.getElementById('userLogoutModal');
+        const closeUserLogoutModal = document.getElementById('closeUserLogoutModal');
+        const confirmUserLogout = document.getElementById('confirmUserLogout');
+        const cancelUserLogout = document.getElementById('cancelUserLogout');
 
-        // Tutup modal
-        closeLoginModal.addEventListener('click', () => {
-            userLoginModal.style.display = 'none';
-        });
+        function openUserLoginModal() {
+            if (userLoginModal) userLoginModal.style.display = 'flex';
+        }
+
+        function closeUserLoginModal() {
+            if (userLoginModal) userLoginModal.style.display = 'none';
+        }
+
+        function openUserLogoutConfirm() {
+            if (userLogoutModal) userLogoutModal.style.display = 'flex';
+        }
+
+        function closeUserLogoutConfirm() {
+            if (userLogoutModal) userLogoutModal.style.display = 'none';
+        }
+
+        function applyUserButtonFromStorage() {
+            if (!authBtn) return;
+            let stored = null;
+            try {
+                stored = JSON.parse(localStorage.getItem('userData') || 'null');
+            } catch (_) {
+                stored = null;
+            }
+
+            if (stored && stored.name) {
+                authBtn.innerHTML = `<i class="fas fa-user"></i> ${stored.name}`;
+                authBtn.disabled = false;
+                authBtn.onclick = openUserLogoutConfirm;
+            } else {
+                authBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
+                authBtn.disabled = false;
+                authBtn.onclick = openUserLoginModal;
+            }
+        }
+
+        if (authBtn) {
+            applyUserButtonFromStorage();
+        }
+
+        // Tutup modal login
+        if (closeLoginModal) {
+            closeLoginModal.addEventListener('click', () => {
+                closeUserLoginModal();
+            });
+        }
 
         window.addEventListener('click', (e) => {
             if (e.target === userLoginModal) {
-                userLoginModal.style.display = 'none';
+                closeUserLoginModal();
+            }
+            if (e.target === userLogoutModal) {
+                closeUserLogoutConfirm();
             }
         });
 
-        // Simulasi login
-        userLoginForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const name = document.getElementById('userName').value;
-            const email = document.getElementById('userEmail').value;
-            const phone = document.getElementById('userPhone').value;
+        // Simulasi login user
+        if (userLoginForm) {
+            userLoginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('userName').value;
+                const emailRaw = document.getElementById('userEmail').value;
 
-            // Simpan ke localStorage (contoh simulasi login)
-            const userData = { name, email, phone };
-            localStorage.setItem('userData', JSON.stringify(userData));
+                const email = (emailRaw || '').trim().toLowerCase();
 
-            alert(`Selamat datang, ${name}!`);
-            userLoginModal.style.display = 'none';
+                // Cek keamanan: jika email sudah pernah dipakai login, tolak login baru
+                let loggedUsers = [];
+                try {
+                    const stored = localStorage.getItem('loggedUsers');
+                    if (stored) loggedUsers = JSON.parse(stored) || [];
+                } catch (_) {
+                    loggedUsers = [];
+                }
 
-            // Ganti tombol login jadi nama user
-            authBtn.innerHTML = `<i class="fas fa-user"></i> ${name}`;
-            authBtn.disabled = true;
-        });
+                const already = loggedUsers.some(u => (u.email || '').toLowerCase() === email);
+                if (already) {
+                    alert('Email ini sudah digunakan untuk login sebelumnya. Demi keamanan, satu email hanya boleh dipakai satu kali.');
+                    return;
+                }
 
+                const userData = { name, email };
+                localStorage.setItem('userData', JSON.stringify(userData));
 
-        </script>
+                // Simpan juga ke daftar loggedUsers agar bisa dilihat admin
+                loggedUsers.push({ name, email });
+                try {
+                    localStorage.setItem('loggedUsers', JSON.stringify(loggedUsers));
+                } catch (_) {}
+
+                alert(`Selamat datang, ${name}!`);
+                closeUserLoginModal();
+                applyUserButtonFromStorage();
+            });
+        }
+
+        // Event untuk modal logout user
+        if (closeUserLogoutModal) {
+            closeUserLogoutModal.addEventListener('click', closeUserLogoutConfirm);
+        }
+        if (cancelUserLogout) {
+            cancelUserLogout.addEventListener('click', closeUserLogoutConfirm);
+        }
+        if (confirmUserLogout) {
+            confirmUserLogout.addEventListener('click', () => {
+                localStorage.removeItem('userData');
+                closeUserLogoutConfirm();
+                applyUserButtonFromStorage();
+            });
+        }
+    </script>
 
 
 
